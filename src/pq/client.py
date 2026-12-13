@@ -136,7 +136,7 @@ def _dispose_pools(*, close: bool, failure: str) -> None:
     for instance in list(_live_instances):
         try:
             instance._engine.dispose(close=close)
-        except Exception:
+        except Exception:  # noqa: BLE001
             # One failing instance must not stop the others.
             logger.exception(failure)
 
@@ -312,7 +312,7 @@ class PQ:
             finally:
                 try:
                     driver_connection.autocommit = False
-                except Exception:
+                except Exception:  # noqa: BLE001
                     # Never return a connection to the pool in autocommit:
                     # ``session()`` would lose its transactions on it.
                     connection.invalidate()

@@ -64,11 +64,8 @@ exclude = ["*.md"]
 [tool.ruff.lint.per-file-ignores]
 # Alembic names revision files with a timestamp prefix.
 "src/pq/migrations/versions/*.py" = ["N999"]
-# The worker, the pool teardown and thread-error collection in tests catch
-# everything on purpose: a task or one bad connection must not take down the rest.
+# The worker catches everything on purpose: one task must not take down the rest.
 "src/pq/worker.py" = ["BLE001"]
-"src/pq/client.py" = ["BLE001"]
-"tests/*.py" = ["BLE001"]
 
 [tool.pytest.ini_options]
 filterwarnings = [

@@ -12,6 +12,7 @@ from pq.client import PQ, Upsert
 from pq.models import Periodic, Task, TaskStatus
 from pq.priority import Priority
 from pq.serialization import serialize
+from tests.test_audit import _task
 
 
 def dummy_handler(key: str = "") -> None:
@@ -684,12 +685,6 @@ class TestUpsert:
         assert task_id > 0
 
 
-def _task(pq: PQ, task_id: int) -> Task:
-    task = pq.get_task(task_id)
-    assert task is not None
-    return task
-
-
 def _mark_running(pq: PQ, task_id: int, started_at: datetime | None = None) -> None:
     """Simulate a worker claim: set the row RUNNING with ``attempts=1``."""
     from sqlalchemy import update
@@ -939,7 +934,7 @@ class TestUpsertMany:
                         for k in order
                     ]
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 errors.append(e)
 
         threads = [
