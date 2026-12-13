@@ -64,8 +64,6 @@ class FailureKind(StrEnum):
 class Base(DeclarativeBase):
     """Base class for all models."""
 
-    pass
-
 
 class Task(Base):
     """One-off task with status tracking."""

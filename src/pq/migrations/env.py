@@ -1,8 +1,7 @@
 from logging.config import fileConfig
 
-from sqlalchemy import Connection, engine_from_config, pool, text
-
 from alembic import context
+from sqlalchemy import Connection, engine_from_config, pool, text
 
 from pq.migrations import MIGRATION_LOCK_KEY
 from pq.models import Base

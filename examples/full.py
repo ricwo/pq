@@ -66,7 +66,7 @@ from pq import PQ
 try:
     from examples.tasks import external_task
 except ModuleNotFoundError:
-    from tasks import external_task  # type: ignore[import-not-found]
+    from tasks import external_task  # ty: ignore[import-not-found]
 
 # =============================================================================
 # SETUP
@@ -229,7 +229,7 @@ def cmd_full() -> None:
     logger.info(f"Created DataBundle with total={bundle.total}")
 
     # Lambda as keyword arg (pickled)
-    doubler = lambda x: x * 2  # noqa: E731
+    doubler = lambda x: x * 2
 
     id_pickle = pq.enqueue(process_with_callback, bundle, transformer=doubler)
     logger.info(f"Enqueued task with pickled arg + kwarg -> id={id_pickle}")

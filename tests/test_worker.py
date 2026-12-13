@@ -44,7 +44,6 @@ def capture_handler(value: int) -> None:
 
 def noop_handler() -> None:
     """Do nothing."""
-    pass
 
 
 def failing_handler() -> None:
@@ -69,7 +68,6 @@ def periodic_handler(n: int) -> None:
 
 def periodic_noop_handler() -> None:
     """Periodic noop handler."""
-    pass
 
 
 def counter_handler() -> None:
@@ -1476,7 +1474,7 @@ class _ForkedWorkers:
     """Helpers for tests that fork real ``run_worker`` processes."""
 
     @pytest.fixture(autouse=True)
-    def _reap_leaked_workers(self) -> Generator[None, None, None]:
+    def _reap_leaked_workers(self) -> Generator[None]:
         """SIGKILL and reap any forked worker a failing test left behind.
 
         Without this, a worker orphaned by an assertion failure keeps
@@ -1936,7 +1934,7 @@ class TestShutdownSignalHandler:
     """Unit tests for the drain handler and the log line it defers."""
 
     @pytest.fixture(autouse=True)
-    def _clean_shutdown_state(self) -> Generator[None, None, None]:
+    def _clean_shutdown_state(self) -> Generator[None]:
         from pq.worker import DEFAULT_DRAIN_TIMEOUT, _shutdown
 
         _shutdown.reset(drain_timeout=5.0)

@@ -1,11 +1,11 @@
 """Tests for PQ client."""
 
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from alembic.config import Config
 from croniter import croniter
-from datetime import UTC, datetime, timedelta
 from sqlalchemy.exc import IntegrityError
 
 from pq.client import PQ, Upsert
@@ -16,17 +16,14 @@ from pq.serialization import serialize
 
 def dummy_handler(key: str = "") -> None:
     """Dummy handler for testing."""
-    pass
 
 
 def cleanup_handler(full: bool = False) -> None:
     """Cleanup handler for testing periodic tasks."""
-    pass
 
 
 def cron_handler() -> None:
     """Handler for cron tests."""
-    pass
 
 
 class TestEnqueue:
@@ -531,7 +528,6 @@ class TestClientId:
 
 def upsert_handler(value: int = 0) -> None:
     """Handler for upsert tests."""
-    pass
 
 
 def failing_upsert_handler() -> None:
@@ -686,6 +682,12 @@ class TestUpsert:
         task_id = pq.upsert(dummy_handler, client_id="int-test")
         assert isinstance(task_id, int)
         assert task_id > 0
+
+
+def _task(pq: PQ, task_id: int) -> Task:
+    task = pq.get_task(task_id)
+    assert task is not None
+    return task
 
 
 def _mark_running(pq: PQ, task_id: int, started_at: datetime | None = None) -> None:
@@ -1682,9 +1684,9 @@ class TestReapStaleTasksRespectsPerTaskOverride:
         reaped = pq.reap_stale_tasks(timedelta(minutes=10))
 
         assert reaped == 2
-        assert pq.get_task(long_task).status == TaskStatus.RUNNING  # type: ignore[union-attr]
-        assert pq.get_task(null_task).status == TaskStatus.FAILED  # type: ignore[union-attr]
-        assert pq.get_task(short_task).status == TaskStatus.FAILED  # type: ignore[union-attr]
+        assert _task(pq, long_task).status == TaskStatus.RUNNING
+        assert _task(pq, null_task).status == TaskStatus.FAILED
+        assert _task(pq, short_task).status == TaskStatus.FAILED
 
     def test_reaper_error_message_includes_per_row_max_runtime(self, pq: PQ) -> None:
         """The ``error`` written by the reaper names this row's own
@@ -1716,8 +1718,8 @@ class TestReapStaleTasksRespectsPerTaskOverride:
         reaped = pq.reap_stale_tasks(timedelta(hours=1))
         assert reaped == 2
 
-        with_msg = pq.get_task(with_override).error or ""  # type: ignore[union-attr]
-        without_msg = pq.get_task(without_override).error or ""  # type: ignore[union-attr]
+        with_msg = _task(pq, with_override).error or ""
+        without_msg = _task(pq, without_override).error or ""
 
         # Both messages start with the common prefix.
         assert "Reaped: task still RUNNING" in with_msg
@@ -1847,7 +1849,6 @@ class TestRequeueMigrationAppliesOnPopulatedTables:
         self, pq: PQ, alembic_cfg: Config
     ) -> None:
         from alembic import command
-
         from sqlalchemy import inspect, select, text
 
         from pq.models import TaskStatus

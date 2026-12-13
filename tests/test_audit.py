@@ -8,6 +8,7 @@ buffers at ``os._exit``) run a script with ``_run_script``.
 import asyncio
 import functools
 import gc
+import math
 import os
 import signal
 import subprocess
@@ -15,7 +16,7 @@ import sys
 import textwrap
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -143,7 +144,7 @@ def take_event(event: dict[str, str]) -> None:
     pass
 
 
-def make_handler(greeting: str = "hello"):  # noqa: ANN201
+def make_handler(greeting: str = "hello"):
     def handler(greeting: str = greeting) -> None:
         pass
 
@@ -184,6 +185,7 @@ def _run_script(body: str, db_url: str, timeout: float = 60) -> str:
     """Run ``body`` in a fresh interpreter with stdout on a pipe."""
     result = subprocess.run(
         [sys.executable, "-c", textwrap.dedent(body)],
+        check=False,
         cwd=REPO_ROOT,
         env={**os.environ, "PQ_TEST_URL": db_url, "PYTHONUNBUFFERED": ""},
         capture_output=True,
@@ -195,7 +197,7 @@ def _run_script(body: str, db_url: str, timeout: float = 60) -> str:
 
 
 @contextmanager
-def _sigterm_self_after(seconds: float) -> Iterator[None]:
+def _sigterm_self_after(seconds: float) -> Generator[None]:
     """Send this process SIGTERM after ``seconds``, to stop a ``run_worker``
     in the block. Cancelled on the way out: outside ``run_worker`` the
     signal would end the test run."""
@@ -479,12 +481,17 @@ class TestWorkerLoop:
         write = worker._write_one_off_result
         attempts = 0
 
-        def flaky_write(*args: object) -> TaskStatus | None:
+        def flaky_write(
+            pq: PQ,
+            task_id: int,
+            started_at: datetime | None,
+            result: worker._ChildResult,
+        ) -> TaskStatus | None:
             nonlocal attempts
             attempts += 1
             if attempts == 1:
                 raise ConnectionError("connection reset")
-            return write(*args)
+            return write(pq, task_id, started_at, result)
 
         monkeypatch.setattr(worker, "_write_one_off_result", flaky_write)
         monkeypatch.setattr(worker, "_FINISH_RETRY_DELAYS", (0.01, 0.01))
@@ -597,7 +604,7 @@ class TestPeriodic:
 
         class BehindClock(datetime):
             @classmethod
-            def now(cls, tz=None):  # noqa: ANN001, ANN206
+            def now(cls, tz=None):
                 return datetime.now(tz) - timedelta(minutes=2)
 
         monkeypatch.setattr(worker, "datetime", BehindClock)
@@ -621,7 +628,7 @@ class TestPeriodic:
 
         class JustBehindClock(datetime):
             @classmethod
-            def now(cls, tz=None):  # noqa: ANN001, ANN206
+            def now(cls, tz=None):
                 return fired - timedelta(seconds=1)
 
         monkeypatch.setattr(worker, "datetime", JustBehindClock)
@@ -838,7 +845,7 @@ class TestSerialization:
         payload = serialize((float("nan"),), {})
         assert payload["pickled_args"] == [0]
         (restored,), _ = deserialize(payload)
-        assert restored != restored
+        assert math.isnan(restored)
 
 
 class TestRegistry:
@@ -904,10 +911,9 @@ class TestClient:
         back. A connection left in autocommit would make ``session()`` lose
         its rollback."""
         pq.enqueue(noop)  # uses, and returns, the pooled connection
-        with pytest.raises(RuntimeError, match="undo"):
-            with pq.session() as session:
-                session.execute(update(Task).values(name="changed"))
-                raise RuntimeError("undo")
+        with pytest.raises(RuntimeError, match="undo"), pq.session() as session:
+            session.execute(update(Task).values(name="changed"))
+            raise RuntimeError("undo")
         with pq.session() as session:
             assert session.execute(select(Task.name)).scalar_one() != "changed"
 
@@ -918,7 +924,7 @@ class TestClient:
 
         statements: list[str] = []
 
-        def record(conn, cursor, statement, *args: object) -> None:  # noqa: ANN001
+        def record(conn, cursor, statement, *args: object) -> None:
             statements.append(statement)
 
         event.listen(pq._engine, "before_cursor_execute", record)

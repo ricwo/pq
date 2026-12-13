@@ -49,7 +49,7 @@ def tls_db_url() -> str:
     )
 
 
-def _clean_pq(url: str) -> Generator[PQ, None, None]:
+def _clean_pq(url: str) -> Generator[PQ]:
     client = PQ(url)
     client.create_tables()
     client.clear_all()
@@ -59,7 +59,7 @@ def _clean_pq(url: str) -> Generator[PQ, None, None]:
 
 
 @pytest.fixture
-def pq(db_url: str) -> Generator[PQ, None, None]:
+def pq(db_url: str) -> Generator[PQ]:
     """PQ client with clean database for each test."""
     yield from _clean_pq(db_url)
 
@@ -81,7 +81,7 @@ def alembic_cfg(pq: PQ, db_url: str) -> Config:
 
 
 @pytest.fixture
-def tls_pq(tls_db_url: str) -> Generator[PQ, None, None]:
+def tls_pq(tls_db_url: str) -> Generator[PQ]:
     """Like ``pq``, on the TLS-only Postgres. Fails if the session isn't TLS."""
     for client in _clean_pq(tls_db_url):
         with client.session() as session:
@@ -93,7 +93,7 @@ def tls_pq(tls_db_url: str) -> Generator[PQ, None, None]:
 
 
 @pytest.fixture
-def log_records() -> Generator[list["Record"], None, None]:
+def log_records() -> Generator[list["Record"]]:
     """Every loguru record emitted during the test, DEBUG and up."""
     records: list[Record] = []
     sink = logger.add(lambda message: records.append(message.record), level="DEBUG")
@@ -102,7 +102,7 @@ def log_records() -> Generator[list["Record"], None, None]:
 
 
 @pytest.fixture
-def manager() -> Generator[multiprocessing.managers.SyncManager, None, None]:
+def manager() -> Generator[multiprocessing.managers.SyncManager]:
     """Multiprocessing manager for shared state in fork-isolated tests."""
     mgr = multiprocessing.Manager()
     yield mgr

@@ -7,7 +7,6 @@ from pq.registry import get_function_path, resolve_function_path
 
 def sample_handler(value: int) -> None:
     """Sample task handler for testing."""
-    pass
 
 
 class TestGetFunctionPath:
