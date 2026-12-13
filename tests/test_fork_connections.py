@@ -329,9 +329,7 @@ def _recreate_probe_database(pq: PQ, database: str, *, create: bool) -> None:
 
 class TestTaskChildClosesItsConnections:
     @pytest.fixture(params=["plain", "tls"])
-    def pq_and_probe(
-        self, request: pytest.FixtureRequest
-    ) -> Generator[tuple[PQ, PQ], None, None]:
+    def pq_and_probe(self, request: pytest.FixtureRequest) -> Generator[tuple[PQ, PQ]]:
         """The test's PQ, and a PQ on a fresh database of its own on the same
         server. Only the task child connects to the probe database, so its
         session counters count the child's sessions and nothing else.
@@ -439,7 +437,7 @@ class TestRunInChildClosesPools:
 
 
 @pytest.fixture
-def engines(monkeypatch: pytest.MonkeyPatch) -> Generator[list[Mock], None, None]:
+def engines(monkeypatch: pytest.MonkeyPatch) -> Generator[list[Mock]]:
     """Two tracked PQ instances whose engines are mocks."""
     monkeypatch.setattr(client, "_live_instances", weakref.WeakSet())
     engines = [Mock(), Mock()]

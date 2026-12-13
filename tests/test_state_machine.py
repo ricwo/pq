@@ -24,7 +24,6 @@ from pq import worker
 from pq.client import PQ
 from pq.models import FailureKind, Periodic, Task, TaskStatus, Worker
 from pq.worker import _ChildResult, _Heartbeat
-
 from tests.test_audit import (
     REPO_ROOT,
     _is_gone,
@@ -33,7 +32,6 @@ from tests.test_audit import (
     noop,
     sleep_then_touch,
 )
-
 
 # --- Handlers (module level: the worker imports them by path) ---
 
@@ -727,6 +725,7 @@ class TestDeprecatedExceptions:
     def test_importing_pq_does_not_warn(self) -> None:
         result = subprocess.run(
             [sys.executable, "-W", "error", "-c", "import pq, pq.worker"],
+            check=False,
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,

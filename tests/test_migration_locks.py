@@ -85,7 +85,7 @@ class _Scratch:
 
 
 @pytest.fixture
-def scratch(db_url: str) -> Generator[_Scratch, None, None]:
+def scratch(db_url: str) -> Generator[_Scratch]:
     database = f"pq_migration_locks_{uuid.uuid4().hex[:12]}"
     url = make_url(db_url).set(database=database).render_as_string(False)
     admin = create_engine(db_url, isolation_level="AUTOCOMMIT")

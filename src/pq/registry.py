@@ -129,5 +129,6 @@ def resolve_function_path(path: str) -> Callable[..., Any]:
     except AttributeError as e:
         raise ValueError(f"Module '{module_path}' has no function '{func_name}'") from e
     if not callable(func):
-        raise ValueError(f"{path} is not callable")
+        # Every resolve failure is a ValueError.
+        raise ValueError(f"{path} is not callable")  # noqa: TRY004
     return func

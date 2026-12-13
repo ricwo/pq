@@ -48,7 +48,7 @@ uv run pre-commit install
 
 ### Type Checking
 
-All code must be **fully typed**. Use **ty** (v0.0.8) for type checking:
+All code must be **fully typed**. Use **ty** (v1.4) for type checking:
 
 ```bash
 uv run ty check

@@ -7,6 +7,7 @@ If a task OOMs or crashes, only the child is affected - the worker continues.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import gc
 import inspect
 import math
@@ -60,7 +61,7 @@ from pq.registry import resolve_function_path
 from pq.serialization import deserialize
 
 if TYPE_CHECKING:
-    from collections.abc import Set
+    from collections.abc import Set as AbstractSet
 
     from sqlalchemy.orm import Session
 
@@ -459,10 +460,9 @@ def _child_timeout_handler(signum: int, frame: FrameType | None) -> None:
 def _flush_stdio() -> None:
     """Write out what ``print`` and friends have buffered."""
     for stream in (sys.stdout, sys.stderr):
-        try:
+        # Closed, or None when the process has no such stream.
+        with contextlib.suppress(Exception):
             stream.flush()
-        except Exception:
-            pass  # closed, or None when the process has no such stream
 
 
 async def _run_with_deadline(
@@ -622,11 +622,10 @@ def _execute_task(
     elif report:
         _write_pipe(error_write_fd, report.encode("utf-8", errors="replace"))
 
-    try:
+    # Don't let hook errors mask task errors.
+    with contextlib.suppress(BaseException):
         if post_execute:
             post_execute(task, error)
-    except BaseException:
-        pass  # Don't let hook errors mask task errors
 
     # Hang up cleanly on any connection the task opened through pq. Not done
     # in _child_timeout_handler: a signal handler can interrupt pool code
@@ -883,7 +882,7 @@ def _wait(children: Iterable[_Child], timeout: float) -> None:
 # --- In the worker: claiming ---
 
 
-def _priority_values(priorities: Set[Priority] | None) -> tuple[int, ...]:
+def _priority_values(priorities: AbstractSet[Priority] | None) -> tuple[int, ...]:
     """The priorities filter as a hashable key. Empty means no filter."""
     return tuple(sorted(int(p) for p in priorities)) if priorities else ()
 
@@ -1660,7 +1659,7 @@ def run_worker(
     concurrency: int = 1,
     poll_interval: float = 1.0,
     max_runtime: float = DEFAULT_MAX_RUNTIME,
-    priorities: Set[Priority] | None = None,
+    priorities: AbstractSet[Priority] | None = None,
     retention_days: int = DEFAULT_RETENTION_DAYS,
     cleanup_interval: float = DEFAULT_CLEANUP_INTERVAL,
     stale_task_timeout: timedelta | None = DEFAULT_STALE_TASK_TIMEOUT,
@@ -1779,7 +1778,7 @@ def run_worker_once(
     pq: PQ,
     *,
     max_runtime: float = DEFAULT_MAX_RUNTIME,
-    priorities: Set[Priority] | None = None,
+    priorities: AbstractSet[Priority] | None = None,
     pre_execute: PreExecuteHook | None = None,
     post_execute: PostExecuteHook | None = None,
 ) -> bool:
@@ -1827,7 +1826,7 @@ def _run_concurrent(
     concurrency: int,
     poll_interval: float,
     max_runtime: float,
-    priorities: Set[Priority] | None,
+    priorities: AbstractSet[Priority] | None,
     pre_execute: PreExecuteHook | None,
     post_execute: PostExecuteHook | None,
     retention_days: int,

@@ -42,7 +42,6 @@ def capture_handler(value: int) -> None:
 
 def delayed_handler(v: int) -> None:
     """Handler for delayed tasks."""
-    pass
 
 
 def counter_handler() -> None:
@@ -79,7 +78,6 @@ def periodic_mixed_handler(n: int) -> None:
 
 def cancel_test_handler(n: int) -> None:
     """Handler for cancel tests."""
-    pass
 
 
 def empty_handler() -> None:

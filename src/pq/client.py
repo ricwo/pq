@@ -4,19 +4,19 @@ import importlib.resources
 import math
 import os
 import weakref
-from functools import lru_cache
-from collections.abc import Callable, Iterator, Sequence, Set
-from typing import TYPE_CHECKING
+from collections.abc import Callable, Generator, Sequence
+from collections.abc import Set as AbstractSet
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from types import TracebackType
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self
 
+import sqlalchemy as sa
 from croniter import croniter
 from croniter.croniter import CroniterBadCronError
 from loguru import logger
-import sqlalchemy as sa
 from sqlalchemy import create_engine, delete, func, select, update
 from sqlalchemy.dialects.postgresql import Insert, insert
 from sqlalchemy.engine import Engine
@@ -136,7 +136,7 @@ def _dispose_pools(*, close: bool, failure: str) -> None:
     for instance in list(_live_instances):
         try:
             instance._engine.dispose(close=close)
-        except Exception:
+        except Exception:  # noqa: BLE001
             # One failing instance must not stop the others.
             logger.exception(failure)
 
@@ -273,7 +273,7 @@ class PQ:
         _live_instances.add(self)
 
     @contextmanager
-    def session(self) -> Iterator[Session]:
+    def session(self) -> Generator[Session]:
         """Get a database session context manager."""
         session = self._session_factory()
         try:
@@ -286,7 +286,7 @@ class PQ:
             session.close()
 
     @contextmanager
-    def _autocommit(self) -> Iterator[Session]:
+    def _autocommit(self) -> Generator[Session]:
         """A session in which each statement is its own transaction.
 
         For work that is one statement (an enqueue, a claim, the end of a
@@ -312,7 +312,7 @@ class PQ:
             finally:
                 try:
                     driver_connection.autocommit = False
-                except Exception:
+                except Exception:  # noqa: BLE001
                     # Never return a connection to the pool in autocommit:
                     # ``session()`` would lose its transactions on it.
                     connection.invalidate()
@@ -948,7 +948,7 @@ class PQ:
         concurrency: int = 1,
         poll_interval: float = 1.0,
         max_runtime: float = 30 * 60,
-        priorities: Set[Priority] | None = None,
+        priorities: AbstractSet[Priority] | None = None,
         retention_days: int = 7,
         cleanup_interval: float = 3600,
         stale_task_timeout: timedelta | None = timedelta(hours=1),
@@ -1018,7 +1018,7 @@ class PQ:
         self,
         *,
         max_runtime: float = 30 * 60,
-        priorities: Set[Priority] | None = None,
+        priorities: AbstractSet[Priority] | None = None,
         pre_execute: "PreExecuteHook | None" = None,
         post_execute: "PostExecuteHook | None" = None,
     ) -> bool:

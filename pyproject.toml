@@ -53,9 +53,19 @@ module-name = "pq"
 dev = [
     "pre-commit>=4.5.1",
     "pytest>=9.0.2",
-    "ruff>=0.14.11",
-    "ty>=0.0.10",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
 ]
+
+[tool.ruff.format]
+# Ruff 0.17 formats Python blocks in Markdown; the docs keep their hand-aligned snippets.
+exclude = ["*.md"]
+
+[tool.ruff.lint.per-file-ignores]
+# Alembic names revision files with a timestamp prefix.
+"src/pq/migrations/versions/*.py" = ["N999"]
+# The worker catches everything on purpose: one task must not take down the rest.
+"src/pq/worker.py" = ["BLE001"]
 
 [tool.pytest.ini_options]
 filterwarnings = [
